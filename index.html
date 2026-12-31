@@ -2,61 +2,50 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111827"><title>Anabi Food | Ghana</title>
+<meta name="theme-color" content="#10251d">
+<title>ANABI | Ghana Marketplace</title>
 <style>
-:root{--green:#0d8b54;--dark:#17231d;--muted:#6b7280;--bg:#f6f8f6}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:#18231d}
-header{background:#10251b;color:white;padding:22px max(20px,calc((100% - 1080px)/2));}
-.brand{font-size:25px;font-weight:850;letter-spacing:-.7px}.brand span{color:#7ee0a8}
-header p{margin:6px 0 0;color:#c7d9ce;font-size:14px}
-main{max-width:1080px;margin:auto;padding:22px 18px 60px}
-.hero{background:linear-gradient(115deg,#0b7547,#1ca66b);border-radius:22px;padding:26px;color:white;display:flex;justify-content:space-between;gap:15px;align-items:center}
-.hero h1{font-size:clamp(25px,5vw,39px);margin:0 0 8px;line-height:1.08}.hero p{margin:0;color:#e0f6e9}
-.pill{background:#ffffff24;border:1px solid #ffffff55;padding:9px 13px;border-radius:999px;font-size:13px;white-space:nowrap}
-.search{margin:22px 0 14px;width:100%;padding:15px 16px;border:1px solid #dce5df;border-radius:13px;font-size:16px;background:white}
-.filters{display:flex;gap:8px;overflow:auto;padding-bottom:8px}.filters button{border:1px solid #d7e1da;background:white;border-radius:999px;padding:10px 15px;white-space:nowrap;color:#24372b}.filters button.active{background:#123e2a;color:white;border-color:#123e2a}
-h2{font-size:21px;margin:25px 0 13px}.restaurants{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
-.restaurant,.food{background:white;border:1px solid #e5ece7;border-radius:16px;overflow:hidden}.restaurant .emoji{height:105px;background:#e6f5eb;display:grid;place-items:center;font-size:48px}.restaurant div:last-child{padding:13px}.restaurant strong{display:block}.sub{font-size:13px;color:var(--muted);margin-top:4px}
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}.food{padding:14px;display:flex;gap:12px;align-items:center}.food .pic{width:66px;height:66px;border-radius:13px;background:#fff0dc;display:grid;place-items:center;font-size:34px;flex:none}.food strong{display:block}.price{font-weight:750;color:#087a49;margin-top:5px}.food button,.checkout button{border:0;background:var(--green);color:white;border-radius:10px;padding:9px 12px;font-weight:700;margin-top:8px}
-.basket{background:white;border:1px solid #e5ece7;border-radius:16px;padding:16px;margin-top:24px}.basket-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #edf1ee}.basket-row button{border:0;background:#edf5ef;border-radius:8px;padding:3px 8px}.total{font-weight:800;font-size:18px;text-align:right;padding-top:13px}
-.checkout{margin-top:15px;display:grid;gap:9px}.checkout input,.checkout select{padding:12px;border:1px solid #dce5df;border-radius:10px;font:inherit;width:100%}.checkout button{padding:13px;font-size:15px}
-.note{font-size:12px;color:#6b7280;line-height:1.5;margin-top:14px}
-footer{text-align:center;color:#7a867e;font-size:12px;padding:28px}
-@media(max-width:540px){.hero{align-items:flex-start;flex-direction:column}.pill{white-space:normal}}
-</style></head>
+:root{--green:#123c2d;--lime:#d8f36a;--ink:#17231d;--muted:#68756d;--paper:#f5f7f2;--line:#e4e9e1}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--paper);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}.top{background:var(--green);color:white;padding:13px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:25px;font-weight:900;letter-spacing:2px}.brand span{color:var(--lime)}.top small{color:#dce8df}.wrap{max-width:1180px;margin:auto;padding:20px}.hero{background:linear-gradient(115deg,#153f30,#286247);color:white;border-radius:22px;padding:28px;display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:center}.hero h1{font-size:clamp(30px,5vw,48px);margin:0 0 10px}.hero p{color:#e0eee5;line-height:1.5}.hero .pill{display:inline-block;background:var(--lime);color:#203322;border-radius:30px;padding:8px 13px;font-weight:700;font-size:12px}.hero-art{font-size:70px;text-align:center}.searchrow{display:flex;gap:10px;margin:20px 0}.searchrow input{flex:1;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:white}.cartbtn,.primary{border:0;border-radius:12px;background:var(--green);color:white;padding:13px 17px;font-weight:700}.sectionhead{display:flex;justify-content:space-between;align-items:end;margin:24px 0 12px}.sectionhead h2{margin:0;font-size:22px}.muted{color:var(--muted);font-size:13px}.cats{display:flex;gap:9px;overflow:auto;padding:3px 0 12px}.cat{white-space:nowrap;border:1px solid var(--line);background:white;border-radius:30px;padding:10px 14px}.cat.active{background:var(--green);color:white;border-color:var(--green)}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.item{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.photo{height:120px;background:#e8eee4;display:grid;place-items:center;font-size:48px}.info{padding:13px}.tag{font-size:11px;color:#54705d;font-weight:700}.info h3{font-size:15px;margin:7px 0}.price{font-weight:800;margin:9px 0}.add{width:100%;border:0;border-radius:9px;background:#edf4e8;color:#21472f;padding:10px;font-weight:700}.layout{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px}.panel h3{margin:0 0 12px}.cartline{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}.cartline button{border:0;background:none;color:#a33}.total{display:flex;justify-content:space-between;font-weight:800;padding:14px 0}.fields{display:grid;gap:9px}.fields input,.fields select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:white}.notice{background:#fff8df;border:1px solid #f1e2a6;padding:12px;border-radius:12px;color:#5b4c19;font-size:12px;line-height:1.45;margin-top:14px}.empty{color:var(--muted);font-size:13px}.foot{text-align:center;color:var(--muted);font-size:12px;padding:30px 10px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.hero-art{display:none}}@media(max-width:480px){.wrap{padding:14px}.top{padding:12px 14px}.hero{padding:22px}.searchrow{flex-wrap:wrap}.searchrow input{flex-basis:100%}.grid{gap:10px}.photo{height:100px}.info{padding:10px}}
+</style>
+</head>
 <body>
-<header><div class="brand">ANABI <span>FOOD</span></div><p>Good food. Delivered across Ghana.</p></header>
-<main>
-<section class="hero"><div><h1>Your next delicious meal<br>is just a few taps away.</h1><p>Explore meals from local restaurants and build your basket.</p></div><div class="pill">🇬🇭 Made for Ghana</div></section>
-<input class="search" id="search" placeholder="Search meals or restaurants…" aria-label="Search meals or restaurants">
-<div class="filters" id="filters"><button class="active" data-cat="All">All</button><button data-cat="Rice">Rice</button><button data-cat="Local meals">Local meals</button><button data-cat="Grills">Grills</button><button data-cat="Drinks">Drinks</button></div>
-<h2>Restaurants to explore</h2><section class="restaurants" id="restaurants"></section>
-<h2>Popular meals</h2><section class="menu" id="menu"></section>
-<section class="basket"><h2 style="margin:0 0 10px">Your basket</h2><div id="basket">Your basket is empty.</div><div class="total" id="total">Total: GH₵0.00</div>
-<div class="checkout"><input id="name" placeholder="Your full name"><input id="phone" placeholder="Phone number"><input id="area" placeholder="Town / delivery area"><input id="address" placeholder="Delivery address"><select id="payment"><option>Cash on delivery</option><option>Mobile Money (demo only)</option></select><button onclick="placeOrder()">Place demo order</button></div>
-<p class="note">Demo only: restaurants, menus and prices are examples. Orders are saved only in this browser; no restaurant receives them and no payment is processed.</p></section>
-</main><footer>© 2026 Anabi Food · Prototype preview</footer>
+<header class="top"><div class="brand">ANA<span>BI</span></div><small>Shop Ghana. Live better.</small></header>
+<main class="wrap">
+<section class="hero"><div><span class="pill">MADE FOR GHANA</span><h1>Everything you need,<br>all in one place.</h1><p>Discover food, groceries, electronics, fashion and everyday essentials from sellers across Ghana.</p></div><div class="hero-art">🛍️ 🍲 📱</div></section>
+<div class="searchrow"><input id="search" placeholder="Search products, food and more..." aria-label="Search marketplace"><button class="cartbtn" onclick="document.getElementById('checkout').scrollIntoView({behavior:'smooth'})">Basket (<span id="count">0</span>)</button></div>
+<div class="sectionhead"><h2>Shop by category</h2><span class="muted">Explore ANABI</span></div><nav class="cats" id="cats"></nav>
+<div class="layout"><section><div class="sectionhead"><h2 id="heading">Popular on ANABI</h2><span class="muted" id="shown"></span></div><div class="grid" id="products"></div></section>
+<aside class="panel" id="checkout"><h3>Your basket</h3><div id="basket" class="empty">Your basket is empty. Add an item to get started.</div><div class="total"><span>Total</span><span id="total">GH₵0.00</span></div><h3>Delivery details</h3><form class="fields" id="orderForm"><input id="customer" placeholder="Full name" required><input id="phone" placeholder="Phone number" inputmode="tel" required><input id="town" placeholder="Town / city" required><input id="address" placeholder="Delivery address" required><select id="payment"><option>Cash on delivery</option><option>Mobile Money (coming soon)</option><option>Card (coming soon)</option></select><button class="primary" type="submit">Place demo order</button></form><div class="notice"><b>Prototype notice:</b> Listings are sample products, not confirmed seller inventory. Demo orders are saved only in this browser. No seller receives an order, no payment is processed and no delivery is booked. Partner supermarkets are not yet confirmed ANABI sellers.</div><p id="message" class="muted"></p></aside></div>
+<footer class="foot">© 2026 ANABI Ghana · A marketplace prototype</footer>
+</main>
 <script>
-const meals=[
-{name:"Chicken jollof",price:45,cat:"Rice",emoji:"🍗",restaurant:"Anabi Kitchen"},
-{name:"Waakye special",price:35,cat:"Local meals",emoji:"🍛",restaurant:"Mama's Ghana Kitchen"},
-{name:"Fried rice & chicken",price:48,cat:"Rice",emoji:"🍚",restaurant:"Golden Plate"},
-{name:"Beef burger",price:40,cat:"Grills",emoji:"🍔",restaurant:"Street Bites"},
-{name:"Banku & tilapia",price:65,cat:"Local meals",emoji:"🐟",restaurant:"Mama's Ghana Kitchen"},
-{name:"Fresh fruit juice",price:18,cat:"Drinks",emoji:"🥤",restaurant:"Fresh Sip"}
+const categories=['All','Groceries','Food','Electronics','Fashion','Beauty','Home','Baby & Kids','Sports','Drinks'];
+const items=[
+{id:1,name:'Fresh market vegetables',cat:'Groceries',price:28,emoji:'🥬',desc:'Everyday fresh produce'},
+{id:2,name:'Chicken jollof rice',cat:'Food',price:45,emoji:'🍛',desc:'Ghanaian favourite'},
+{id:3,name:'Wireless earbuds',cat:'Electronics',price:120,emoji:'🎧',desc:'Everyday audio'},
+{id:4,name:'Classic sneakers',cat:'Fashion',price:185,emoji:'👟',desc:'Casual everyday style'},
+{id:5,name:'Body lotion',cat:'Beauty',price:65,emoji:'🧴',desc:'Daily body care'},
+{id:6,name:'Home storage set',cat:'Home',price:90,emoji:'🧺',desc:'Organise your space'},
+{id:7,name:'Baby care bundle',cat:'Baby & Kids',price:110,emoji:'🍼',desc:'Baby essentials'},
+{id:8,name:'Football',cat:'Sports',price:95,emoji:'⚽',desc:'For training and play'},
+{id:9,name:'Fresh fruit juice',cat:'Drinks',price:18,emoji:'🧃',desc:'Refreshing drink'},
+{id:10,name:'Waakye special',cat:'Food',price:35,emoji:'🍱',desc:'Local meal'},
+{id:11,name:'Rice 5kg',cat:'Groceries',price:105,emoji:'🍚',desc:'Pantry essential'},
+{id:12,name:'Bluetooth speaker',cat:'Electronics',price:160,emoji:'🔊',desc:'Portable sound'}
 ];
-const restaurants=[["Anabi Kitchen","Ghanaian · Rice & local favourites","🍲"],["Mama's Ghana Kitchen","Traditional Ghanaian meals","🐟"],["Golden Plate","Rice, chicken & sides","🍗"],["Street Bites","Burgers & grilled favourites","🍔"]];
-let cart={},category="All";
-const money=n=>"GH₵"+n.toFixed(2);
-function render(){
-document.getElementById("restaurants").innerHTML=restaurants.map(r=>`<article class="restaurant"><div class="emoji">${r[2]}</div><div><strong>${r[0]}</strong><div class="sub">${r[1]}</div></div></article>`).join("");
-let q=document.getElementById("search").value.toLowerCase();
-let shown=meals.filter(m=>(category==="All"||m.cat===category)&&(`${m.name} ${m.restaurant}`).toLowerCase().includes(q));
-document.getElementById("menu").innerHTML=shown.map(m=>`<article class="food"><div class="pic">${m.emoji}</div><div style="flex:1"><strong>${m.name}</strong><div class="sub">${m.restaurant}</div><div class="price">${money(m.price)}</div><button onclick="add('${m.name}')">Add to basket</button></div></article>`).join("")||"<p>No meals found.</p>";
-let entries=Object.entries(cart);document.getElementById("basket").innerHTML=entries.length?entries.map(([name,qty])=>{let m=meals.find(x=>x.name===name);return `<div class="basket-row"><span>${name} × ${qty}</span><span>${money(m.price*qty)} <button onclick="change('${name}',-1)">−</button> <button onclick="change('${name}',1)">+</button></span></div>`}).join(""):"Your basket is empty.";
-document.getElementById("total").textContent="Total: "+money(entries.reduce((s,[n,q])=>s+meals.find(m=>m.name===n).price*q,0));
-}
-function add(n){cart[n]=(cart[n]||0)+1;render()}function change(n,d){cart[n]+=d;if(cart[n]<=0)delete cart[n];render()}
-function placeOrder(){if(!Object.keys(cart).length)return alert("Add a meal to your basket first.");let fields=["name","phone","area","address"];if(fields.some(x=>!document.getElementById(x).value.trim()))return alert("Please complete your name, phone, town and delivery address.");let order={items:cart,total:document.getElementById("total").textContent,customer:Object.fromEntries(fields.map(x=>[x,document.getElementById(x).value])),payment:document.getElementById("payment").value,date:new Date().toISOString()};let orders=JSON.parse(localStorage.getItem("anabiDemoOrders")||"[]");orders.push(order);localStorage.setItem("anabiDemoOrders",JSON.stringify(orders));alert("Demo order saved on this device. No restaurant has received it.");cart={};render()}
-document.getElementById("search").addEventListener("input",render);document.getElementById("filters").addEventListener("click",e=>{if(e.target.dataset.cat){category=e.target.dataset.cat;document.querySelectorAll(".filters button").forEach(b=>b.classList.toggle("active",b===e.target));render()}});render();
-</script></body></html>
+let active='All';const cart={};
+const money=n=>'GH₵'+n.toFixed(2);
+function renderCats(){document.getElementById('cats').innerHTML=categories.map(c=>'<button class="cat '+(active===c?'active':'')+'" onclick="choose(\''+c+'\')">'+c+'</button>').join('')}
+function choose(c){active=c;renderCats();renderProducts()}
+function renderProducts(){const q=document.getElementById('search').value.toLowerCase();const list=items.filter(p=>(active==='All'||p.cat===active)&&(p.name+' '+p.cat+' '+p.desc).toLowerCase().includes(q));document.getElementById('heading').textContent=active==='All'?'Popular on ANABI':active;document.getElementById('shown').textContent=list.length+' items';document.getElementById('products').innerHTML=list.map(p=>'<article class="item"><div class="photo">'+p.emoji+'</div><div class="info"><div class="tag">'+p.cat.toUpperCase()+'</div><h3>'+p.name+'</h3><div class="muted">'+p.desc+'</div><div class="price">'+money(p.price)+'</div><button class="add" onclick="add('+p.id+')">＋ Add to basket</button></div></article>').join('')||'<p class="empty">No matching items found.</p>'}
+function add(id){cart[id]=(cart[id]||0)+1;renderCart()}
+function change(id,delta){cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];renderCart()}
+function renderCart(){let count=0,total=0,html='';Object.keys(cart).forEach(k=>{const p=items.find(x=>x.id===Number(k)),qty=cart[k];count+=qty;total+=p.price*qty;html+='<div class="cartline"><span>'+p.name+' × '+qty+'<br><b>'+money(p.price*qty)+'</b></span><span><button onclick="change('+p.id+',-1)">−</button> <button onclick="change('+p.id+',1)">+</button></span></div>'});document.getElementById('basket').innerHTML=html||'<span class="empty">Your basket is empty. Add an item to get started.</span>';document.getElementById('count').textContent=count;document.getElementById('total').textContent=money(total)}
+document.getElementById('search').addEventListener('input',renderProducts);
+document.getElementById('orderForm').addEventListener('submit',function(e){e.preventDefault();if(!Object.keys(cart).length){document.getElementById('message').textContent='Please add an item to your basket first.';return}const order={items:Object.keys(cart).map(k=>({name:items.find(p=>p.id===Number(k)).name,quantity:cart[k]})),total:document.getElementById('total').textContent,customer:document.getElementById('customer').value,phone:document.getElementById('phone').value,town:document.getElementById('town').value,address:document.getElementById('address').value,date:new Date().toISOString()};const orders=JSON.parse(localStorage.getItem('anabiDemoOrders')||'[]');orders.push(order);localStorage.setItem('anabiDemoOrders',JSON.stringify(orders));this.reset();Object.keys(cart).forEach(k=>delete cart[k]);renderCart();document.getElementById('message').textContent='Demo order saved on this device only. No payment or delivery has been arranged.'});
+renderCats();renderProducts();renderCart();
+</script>
+</body></html>
