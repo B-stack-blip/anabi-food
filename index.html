@@ -14,6 +14,28 @@
 <header class="top"><div class="brand">ANA<span>BI</span></div><div style="display:flex;align-items:center;gap:12px"><small>Shop Ghana. Live better.</small><button class="seller-link" onclick="document.getElementById('seller').scrollIntoView({behavior:'smooth'})">Sell on ANABI</button></div></header>
 <main class="wrap">
 <section class="hero"><div><span class="pill">MADE FOR GHANA</span><h1>Everything you need,<br>all in one place.</h1><p>Discover food, groceries, electronics, fashion and everyday essentials from sellers across Ghana.</p></div><div class="hero-art">🛍️ 🍲 📱</div></section>
+
+<section class="seller-panel" id="account" style="grid-template-columns:1fr 1fr">
+<div><span class="seller-kicker">ANABI ACCOUNT</span><h2>Create an account or sign in</h2><p>Use an email address and password. Sellers can submit a shop application after signing in. Email confirmation may be required.</p><p id="authStatus" class="muted">Connecting securely to ANABI accounts…</p></div>
+<div style="display:grid;gap:14px">
+<form id="signupForm" class="fields">
+<strong>Create account</strong>
+<input id="signupName" placeholder="Full name" required>
+<input id="signupEmail" type="email" placeholder="Email address" required>
+<input id="signupPassword" type="password" minlength="8" placeholder="Password (at least 8 characters)" required>
+<button class="primary" type="submit">Create account</button>
+</form>
+<form id="loginForm" class="fields">
+<strong>Already registered? Sign in</strong>
+<input id="loginEmail" type="email" placeholder="Email address" required>
+<input id="loginPassword" type="password" placeholder="Password" required>
+<button class="primary" type="submit">Sign in</button>
+</form>
+<button id="logoutButton" class="add" type="button" hidden>Sign out</button>
+<p id="authMessage" class="muted" aria-live="polite"></p>
+</div>
+</section>
+
 <section class="seller-panel" id="seller">
 <div><span class="seller-kicker">GROW YOUR BUSINESS</span><h2>Become an ANABI seller</h2><p>Introduce your shop to customers across Ghana. This preview shows the seller onboarding experience.</p></div>
 <form id="sellerForm" class="seller-form">
@@ -31,7 +53,42 @@
 <aside class="panel" id="checkout"><h3>Your basket</h3><div id="basket" class="empty">Your basket is empty. Add an item to get started.</div><div class="total"><span>Total</span><span id="total">GH₵0.00</span></div><h3>Delivery details</h3><form class="fields" id="orderForm"><input id="customer" placeholder="Full name" required><input id="phone" placeholder="Phone number" inputmode="tel" required><input id="town" placeholder="Town / city" required><input id="address" placeholder="Delivery address" required><select id="payment"><option>Cash on delivery</option><option>Mobile Money (coming soon)</option><option>Card (coming soon)</option></select><button class="primary" type="submit">Place demo order</button></form><div class="notice"><b>Prototype notice:</b> Listings are sample products, not confirmed seller inventory. Demo orders are saved only in this browser. No seller receives an order, no payment is processed and no delivery is booked. Partner supermarkets are not yet confirmed ANABI sellers.</div><p id="message" class="muted"></p></aside></div>
 <footer class="foot">© 2026 ANABI Ghana · A marketplace prototype</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL='https://gxbmgrivwtvknwpruwoa.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_BMWJcZYg0zCzfsIlOdokcQ_kxyjITgc';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null;
+const authMessage=document.getElementById('authMessage');
+const authStatus=document.getElementById('authStatus');
+function showAuthState(user){
+ currentUser=user;
+ authStatus.textContent=user?'Signed in as '+user.email:'You are not signed in.';
+ document.getElementById('logoutButton').hidden=!user;
+ document.getElementById('signupForm').hidden=!!user;
+ document.getElementById('loginForm').hidden=!!user;
+}
+supabaseClient.auth.getSession().then(({data})=>showAuthState(data.session?.user||null));
+supabaseClient.auth.onAuthStateChange((_event,session)=>showAuthState(session?.user||null));
+document.getElementById('signupForm').addEventListener('submit',async e=>{
+ e.preventDefault();authMessage.textContent='Creating your account…';
+ const fullName=document.getElementById('signupName').value.trim();
+ const email=document.getElementById('signupEmail').value.trim();
+ const password=document.getElementById('signupPassword').value;
+ const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:location.origin}});
+ if(error){authMessage.textContent=error.message;return;}
+ if(data.session){showAuthState(data.session.user);authMessage.textContent='Account created and signed in. You can now submit a seller application.';}
+ else{authMessage.textContent='Account created. Check your email and confirm your address, then return here and sign in.';}
+});
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();authMessage.textContent='Signing in…';
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById('loginEmail').value.trim(),password:document.getElementById('loginPassword').value});
+ if(error){authMessage.textContent=error.message;return;}
+ showAuthState(data.user);authMessage.textContent='You are signed in.';
+});
+document.getElementById('logoutButton').addEventListener('click',async()=>{
+ const {error}=await supabaseClient.auth.signOut();authMessage.textContent=error?error.message:'You have signed out.';if(!error)showAuthState(null);
+});
 const categories=['All','Groceries','Food','Electronics','Fashion','Beauty','Home','Baby & Kids','Sports','Drinks'];
 const items=[
 {id:1,name:'Fresh market vegetables',cat:'Groceries',price:28,emoji:'🥬',desc:'Everyday fresh produce'},
@@ -56,7 +113,17 @@ function add(id){cart[id]=(cart[id]||0)+1;renderCart()}
 function change(id,delta){cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];renderCart()}
 function renderCart(){let count=0,total=0,html='';Object.keys(cart).forEach(k=>{const p=items.find(x=>x.id===Number(k)),qty=cart[k];count+=qty;total+=p.price*qty;html+='<div class="cartline"><span>'+p.name+' × '+qty+'<br><b>'+money(p.price*qty)+'</b></span><span><button onclick="change('+p.id+',-1)">−</button> <button onclick="change('+p.id+',1)">+</button></span></div>'});document.getElementById('basket').innerHTML=html||'<span class="empty">Your basket is empty. Add an item to get started.</span>';document.getElementById('count').textContent=count;document.getElementById('total').textContent=money(total)}
 document.getElementById('search').addEventListener('input',renderProducts);
-document.getElementById('sellerForm').addEventListener('submit',function(e){e.preventDefault();document.getElementById('sellerMessage').textContent='Preview complete. This demo does not create an account or send an application. Secure seller registration will be activated after accounts and a backend are connected.';});
+document.getElementById('sellerForm').addEventListener('submit',async function(e){
+ e.preventDefault();
+ if(!currentUser){document.getElementById('sellerMessage').textContent='Please create an ANABI account or sign in above before submitting your seller application.';document.getElementById('account').scrollIntoView({behavior:'smooth'});return;}
+ const application={user_id:currentUser.id,business_name:document.getElementById('sellerBusiness').value.trim(),contact_name:document.getElementById('sellerContact').value.trim(),business_phone:document.getElementById('sellerPhone').value.trim(),town:document.getElementById('sellerTown').value.trim(),category:document.getElementById('sellerCategory').value};
+ document.getElementById('sellerMessage').textContent='Submitting your application…';
+ const {error}=await supabaseClient.from('seller_applications').insert(application);
+ if(error){document.getElementById('sellerMessage').textContent=error.code==='23505'?'You have already submitted a seller application.':'Could not submit application: '+error.message;return;}
+ await supabaseClient.from('profiles').update({account_type:'seller'}).eq('id',currentUser.id);
+ document.getElementById('sellerMessage').textContent='Your seller application has been submitted successfully and is awaiting ANABI review.';
+ this.reset();
+});
 document.getElementById('orderForm').addEventListener('submit',function(e){e.preventDefault();if(!Object.keys(cart).length){document.getElementById('message').textContent='Please add an item to your basket first.';return}const order={items:Object.keys(cart).map(k=>({name:items.find(p=>p.id===Number(k)).name,quantity:cart[k]})),total:document.getElementById('total').textContent,customer:document.getElementById('customer').value,phone:document.getElementById('phone').value,town:document.getElementById('town').value,address:document.getElementById('address').value,date:new Date().toISOString()};const orders=JSON.parse(localStorage.getItem('anabiDemoOrders')||'[]');orders.push(order);localStorage.setItem('anabiDemoOrders',JSON.stringify(orders));this.reset();Object.keys(cart).forEach(k=>delete cart[k]);renderCart();document.getElementById('message').textContent='Demo order saved on this device only. No payment or delivery has been arranged.'});
 renderCats();renderProducts();renderCart();
 </script>
