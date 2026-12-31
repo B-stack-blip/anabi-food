@@ -120,7 +120,6 @@ document.getElementById('sellerForm').addEventListener('submit',async function(e
  document.getElementById('sellerMessage').textContent='Submitting your application…';
  const {error}=await supabaseClient.from('seller_applications').insert(application);
  if(error){document.getElementById('sellerMessage').textContent=error.code==='23505'?'You have already submitted a seller application.':'Could not submit application: '+error.message;return;}
- await supabaseClient.from('profiles').update({account_type:'seller'}).eq('id',currentUser.id);
  document.getElementById('sellerMessage').textContent='Your seller application has been submitted successfully and is awaiting ANABI review.';
  this.reset();
 });
