@@ -36,6 +36,10 @@ create table if not exists public.products (
 );
 
 alter table public.profiles enable row level security;
+
+-- Customers may edit their contact details, but cannot grant themselves seller/admin roles.
+revoke update on table public.profiles from authenticated;
+grant update (full_name, phone) on table public.profiles to authenticated;
 alter table public.seller_applications enable row level security;
 alter table public.products enable row level security;
 
