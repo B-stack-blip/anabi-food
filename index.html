@@ -44,9 +44,13 @@
 <label>Business phone number<input id="sellerPhone" inputmode="tel" placeholder="05X XXX XXXX" required></label>
 <label>Town / city<input id="sellerTown" placeholder="e.g. Accra" required></label>
 <label>Main category<select id="sellerCategory"><option>Groceries</option><option>Food</option><option>Electronics</option><option>Fashion</option><option>Beauty</option><option>Home</option><option>Baby & Kids</option><option>Sports</option><option>Drinks</option></select></label>
-<button class="primary" type="submit">Preview seller application</button>
+<button class="primary" type="submit">Submit seller application</button>
 <p id="sellerMessage" class="seller-message">Demo only: do not enter real personal or business information. Applications are not sent to ANABI.</p>
 </form></section>
+<section class="seller-panel" id="sellerDashboard" style="display:block">
+<div><span class="seller-kicker">SELLER CENTRE</span><h2>My Seller Dashboard</h2><p id="sellerApprovalStatus">Sign in and check your shop application status.</p></div>
+<div id="sellerDashboardBody" class="fields"><p class="muted">Your seller tools will appear here after we check your application.</p></div>
+</section>
 <div class="searchrow"><input id="search" placeholder="Search products, food and more..." aria-label="Search marketplace"><button class="cartbtn" onclick="document.getElementById('checkout').scrollIntoView({behavior:'smooth'})">Basket (<span id="count">0</span>)</button></div>
 <div class="sectionhead"><h2>Shop by category</h2><span class="muted">Explore ANABI</span></div><nav class="cats" id="cats"></nav>
 <div class="layout"><section><div class="sectionhead"><h2 id="heading">Popular on ANABI</h2><span class="muted" id="shown"></span></div><div class="grid" id="products"></div></section>
@@ -70,6 +74,8 @@ function showAuthState(user){
 }
 supabaseClient.auth.getSession().then(({data})=>showAuthState(data.session?.user||null));
 supabaseClient.auth.onAuthStateChange((_event,session)=>showAuthState(session?.user||null));
+supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;loadSellerDashboard();});
+supabaseClient.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;loadSellerDashboard();});
 document.getElementById('signupForm').addEventListener('submit',async e=>{
  e.preventDefault();authMessage.textContent='Creating your account…';
  const fullName=document.getElementById('signupName').value.trim();
@@ -89,6 +95,66 @@ document.getElementById('loginForm').addEventListener('submit',async e=>{
 document.getElementById('logoutButton').addEventListener('click',async()=>{
  const {error}=await supabaseClient.auth.signOut();authMessage.textContent=error?error.message:'You have signed out.';if(!error)showAuthState(null);
 });
+
+const sellerDashboard=document.getElementById('sellerDashboard');
+const sellerDashboardBody=document.getElementById('sellerDashboardBody');
+const sellerApprovalStatus=document.getElementById('sellerApprovalStatus');
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadSellerDashboard(){
+ if(!currentUser){sellerApprovalStatus.textContent='Sign in to access your seller dashboard.';sellerDashboardBody.innerHTML='<p class="muted">Please sign in using ANABI Account above.</p>';return;}
+ sellerApprovalStatus.textContent='Checking your seller application…';
+ sellerDashboardBody.innerHTML='<p class="muted">Loading your seller centre…</p>';
+ const {data:application,error:appError}=await supabaseClient.from('seller_applications').select('business_name,status,category').eq('user_id',currentUser.id).maybeSingle();
+ if(appError){sellerApprovalStatus.textContent='Could not check your application status.';sellerDashboardBody.textContent=appError.message;return;}
+ if(!application){sellerApprovalStatus.textContent='No seller application found for this account.';sellerDashboardBody.innerHTML='<p class="muted">Submit the seller application above to get started.</p>';return;}
+ if(application.status!=='approved'){
+  sellerApprovalStatus.textContent=application.business_name+' — application '+application.status+'.';
+  sellerDashboardBody.innerHTML='<div class="notice">Your shop application is '+escapeHTML(application.status)+'. Product uploads will become available after ANABI reviews and approves your shop.</div>';
+  return;
+ }
+ sellerApprovalStatus.textContent=application.business_name+' — approved seller account.';
+ sellerDashboardBody.innerHTML=`
+ <form id="sellerProductForm" class="seller-form">
+  <label>Product name<input id="newProductName" maxlength="100" required placeholder="e.g. Ghana rice 5kg"></label>
+  <label>Category<select id="newProductCategory"><option>Groceries</option><option>Food</option><option>Electronics</option><option>Fashion</option><option>Beauty</option><option>Home</option><option>Baby & Kids</option><option>Sports</option><option>Drinks</option></select></label>
+  <label>Price (GH₵)<input id="newProductPrice" type="number" min="0.01" step="0.01" required placeholder="e.g. 85.00"></label>
+  <label>Available stock<input id="newProductStock" type="number" min="0" step="1" required value="1"></label>
+  <label style="grid-column:1/-1">Description<textarea id="newProductDescription" maxlength="1000" rows="3" style="display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:9px" placeholder="Describe your product"></textarea></label>
+  <label style="grid-column:1/-1">Product photo (optional)<input id="newProductImage" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;margin-top:6px"></label>
+  <button class="primary" type="submit">Submit product for review</button>
+  <p id="productFormMessage" class="seller-message muted" aria-live="polite">New products are submitted as pending and need ANABI approval before customers can see them.</p>
+ </form>
+ <div class="sectionhead"><h3>My products</h3></div><div id="sellerProducts" class="fields"><p class="muted">Loading products…</p></div>`;
+ document.getElementById('sellerProductForm').addEventListener('submit',submitSellerProduct);
+ await loadSellerProducts();
+}
+async function loadSellerProducts(){
+ const holder=document.getElementById('sellerProducts');if(!holder)return;
+ const {data,error}=await supabaseClient.from('products').select('id,name,category,price_ghs,stock_quantity,status,image_url').eq('seller_id',currentUser.id).order('created_at',{ascending:false});
+ if(error){holder.textContent='Could not load products: '+error.message;return;}
+ if(!data?.length){holder.innerHTML='<p class="muted">You have not added any products yet.</p>';return;}
+ holder.innerHTML=data.map(p=>'<div class="panel" style="display:flex;gap:12px;align-items:center;margin-bottom:8px">'+(p.image_url?'<img src="'+escapeHTML(p.image_url)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:9px">':'<div class="photo" style="width:64px;height:64px;flex:none;font-size:25px">📦</div>')+'<div style="min-width:0"><b>'+escapeHTML(p.name)+'</b><div class="muted">'+escapeHTML(p.category)+' · GH₵'+Number(p.price_ghs).toFixed(2)+' · Stock: '+Number(p.stock_quantity)+'</div><div class="tag">STATUS: '+escapeHTML(p.status.toUpperCase())+'</div></div></div>').join('');
+}
+async function submitSellerProduct(e){
+ e.preventDefault();const msg=document.getElementById('productFormMessage');const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;msg.textContent='Submitting product…';
+ const name=document.getElementById('newProductName').value.trim();
+ const price=Number(document.getElementById('newProductPrice').value);
+ const stock=Number(document.getElementById('newProductStock').value);
+ if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0){msg.textContent='Enter a valid product name, price and stock quantity.';button.disabled=false;return;}
+ let imageUrl=null;const file=document.getElementById('newProductImage').files[0];
+ if(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){msg.textContent='Use a JPG, PNG or WebP image under 5 MB.';button.disabled=false;return;}
+  const path=currentUser.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const {error:uploadError}=await supabaseClient.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){msg.textContent='Photo upload failed: '+uploadError.message;button.disabled=false;return;}
+  imageUrl=supabaseClient.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+ }
+ const product={seller_id:currentUser.id,name,category:document.getElementById('newProductCategory').value,description:document.getElementById('newProductDescription').value.trim(),price_ghs:price,stock_quantity:stock,image_url:imageUrl,status:'pending'};
+ const {error}=await supabaseClient.from('products').insert(product);
+ if(error){msg.textContent='Could not submit product: '+error.message;button.disabled=false;return;}
+ e.currentTarget.reset();msg.textContent='Product submitted successfully. It is awaiting ANABI review.';button.disabled=false;await loadSellerProducts();
+}
+
 const categories=['All','Groceries','Food','Electronics','Fashion','Beauty','Home','Baby & Kids','Sports','Drinks'];
 const items=[
 {id:1,name:'Fresh market vegetables',cat:'Groceries',price:28,emoji:'🥬',desc:'Everyday fresh produce'},
@@ -123,6 +189,7 @@ document.getElementById('sellerForm').addEventListener('submit',async function(e
  document.getElementById('sellerMessage').textContent='Your seller application has been submitted successfully and is awaiting ANABI review.';
  this.reset();
 });
+ loadSellerDashboard();
 document.getElementById('orderForm').addEventListener('submit',function(e){e.preventDefault();if(!Object.keys(cart).length){document.getElementById('message').textContent='Please add an item to your basket first.';return}const order={items:Object.keys(cart).map(k=>({name:items.find(p=>p.id===Number(k)).name,quantity:cart[k]})),total:document.getElementById('total').textContent,customer:document.getElementById('customer').value,phone:document.getElementById('phone').value,town:document.getElementById('town').value,address:document.getElementById('address').value,date:new Date().toISOString()};const orders=JSON.parse(localStorage.getItem('anabiDemoOrders')||'[]');orders.push(order);localStorage.setItem('anabiDemoOrders',JSON.stringify(orders));this.reset();Object.keys(cart).forEach(k=>delete cart[k]);renderCart();document.getElementById('message').textContent='Demo order saved on this device only. No payment or delivery has been arranged.'});
 renderCats();renderProducts();renderCart();
 </script>
