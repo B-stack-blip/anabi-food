@@ -89,9 +89,10 @@ with check (
 drop policy if exists "Sellers can update own pending products" on public.products;
 create policy "Sellers can update own pending products"
 on public.products for update to authenticated
-using (auth.uid() = seller_id)
+using (auth.uid() = seller_id and status = 'pending')
 with check (
   auth.uid() = seller_id
+  and status = 'pending'
   and exists (
     select 1 from public.seller_applications sa
     where sa.user_id = auth.uid() and sa.status = 'approved'
