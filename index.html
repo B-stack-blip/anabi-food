@@ -51,6 +51,10 @@
 <div><span class="seller-kicker">SELLER CENTRE</span><h2>My Seller Dashboard</h2><p id="sellerApprovalStatus">Sign in and check your shop application status.</p></div>
 <div id="sellerDashboardBody" class="fields"><p class="muted">Your seller tools will appear here after we check your application.</p></div>
 </section>
+<section class="seller-panel" id="adminDashboard" style="display:none;grid-template-columns:1fr">
+ <div><span class="seller-kicker">ANABI CONTROL ROOM</span><h2>Admin Dashboard</h2><p>Review shop applications and product submissions. Only accounts approved as ANABI admins can access these tools.</p></div>
+ <div id="adminDashboardBody" class="fields"><p class="muted">Checking administrator access…</p></div>
+</section>
 <div class="searchrow"><input id="search" placeholder="Search products, food and more..." aria-label="Search marketplace"><button class="cartbtn" onclick="document.getElementById('checkout').scrollIntoView({behavior:'smooth'})">Basket (<span id="count">0</span>)</button></div>
 <div class="sectionhead"><h2>Shop by category</h2><span class="muted">Explore ANABI</span></div><nav class="cats" id="cats"></nav>
 <div class="layout"><section><div class="sectionhead"><h2 id="heading">Popular on ANABI</h2><span class="muted" id="shown"></span></div><div class="grid" id="products"></div></section>
@@ -74,7 +78,7 @@ function showAuthState(user){
 }
 supabaseClient.auth.getSession().then(({data})=>showAuthState(data.session?.user||null));
 supabaseClient.auth.onAuthStateChange((_event,session)=>showAuthState(session?.user||null));
-supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;loadSellerDashboard();});
+supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;loadSellerDashboard();loadAdminDashboard();});
 supabaseClient.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;loadSellerDashboard();});
 document.getElementById('signupForm').addEventListener('submit',async e=>{
  e.preventDefault();authMessage.textContent='Creating your account…';
@@ -135,6 +139,42 @@ async function loadSellerProducts(){
  if(!data?.length){holder.innerHTML='<p class="muted">You have not added any products yet.</p>';return;}
  holder.innerHTML=data.map(p=>'<div class="panel" style="display:flex;gap:12px;align-items:center;margin-bottom:8px">'+(p.image_url?'<img src="'+escapeHTML(p.image_url)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:9px">':'<div class="photo" style="width:64px;height:64px;flex:none;font-size:25px">📦</div>')+'<div style="min-width:0"><b>'+escapeHTML(p.name)+'</b><div class="muted">'+escapeHTML(p.category)+' · GH₵'+Number(p.price_ghs).toFixed(2)+' · Stock: '+Number(p.stock_quantity)+'</div><div class="tag">STATUS: '+escapeHTML(p.status.toUpperCase())+'</div></div></div>').join('');
 }
+async function loadAdminDashboard(){
+ const panel=document.getElementById('adminDashboard');
+ const body=document.getElementById('adminDashboardBody');
+ panel.style.display='none';
+ if(!currentUser)return;
+ const [appsResult,productsResult]=await Promise.all([
+  supabaseClient.rpc('anabi_admin_list_seller_applications'),
+  supabaseClient.rpc('anabi_admin_list_products')
+ ]);
+ const failure=appsResult.error||productsResult.error;
+ if(failure){
+  if(!/admin access required/i.test(failure.message||'')) console.warn('ANABI admin dashboard:',failure.message);
+  return;
+ }
+ panel.style.display='grid';
+ const apps=appsResult.data||[];
+ const products=productsResult.data||[];
+ body.innerHTML='<div class="sectionhead"><h3>Seller applications ('+apps.length+')</h3><button class="add" type="button" id="adminRefresh">Refresh</button></div>'+
+ (apps.length?apps.map(a=>'<article class="panel" style="margin-bottom:10px"><b>'+escapeHTML(a.business_name)+'</b><div class="muted">'+escapeHTML(a.contact_name)+' · '+escapeHTML(a.business_phone)+'</div><div class="muted">'+escapeHTML(a.town)+' · '+escapeHTML(a.category)+'</div><div class="tag">STATUS: '+escapeHTML(a.status.toUpperCase())+'</div>'+(a.status==='pending'?'<div style="display:flex;gap:8px;margin-top:10px"><button class="primary" data-admin-kind="seller" data-admin-id="'+a.id+'" data-admin-decision="approved">Approve shop</button><button class="add" data-admin-kind="seller" data-admin-id="'+a.id+'" data-admin-decision="rejected">Reject</button></div>':'')+'</article>').join(''):'<p class="muted">No seller applications yet.</p>')+
+ '<div class="sectionhead"><h3>Product submissions ('+products.length+')</h3></div>'+
+ (products.length?products.map(p=>'<article class="panel" style="display:flex;gap:12px;align-items:center;margin-bottom:10px">'+(p.image_url?'<img src="'+escapeHTML(p.image_url)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:9px">':'<div class="photo" style="width:64px;height:64px;flex:none;font-size:25px">📦</div>')+'<div style="min-width:0;flex:1"><b>'+escapeHTML(p.name)+'</b><div class="muted">'+escapeHTML(p.category)+' · GH₵'+Number(p.price_ghs).toFixed(2)+' · Stock: '+Number(p.stock_quantity)+'</div><div class="tag">STATUS: '+escapeHTML(p.status.toUpperCase())+'</div>'+(p.description?'<div class="muted">'+escapeHTML(p.description)+'</div>':'')+(p.status==='pending'?'<div style="display:flex;gap:8px;margin-top:8px"><button class="primary" data-admin-kind="product" data-admin-id="'+p.id+'" data-admin-decision="active">Approve product</button><button class="add" data-admin-kind="product" data-admin-id="'+p.id+'" data-admin-decision="rejected">Reject</button></div>':'')+'</div></article>').join(''):'<p class="muted">No product submissions yet.</p>')+
+ '<p id="adminMessage" class="muted" aria-live="polite">Admin review actions update the live ANABI database.</p>';
+ document.getElementById('adminRefresh').addEventListener('click',loadAdminDashboard);
+ body.querySelectorAll('[data-admin-kind]').forEach(button=>button.addEventListener('click',async()=>{
+  const kind=button.dataset.adminKind,id=button.dataset.adminId,decision=button.dataset.adminDecision;
+  if(!confirm('Are you sure you want to '+(decision==='approved'||decision==='active'?'approve':'reject')+' this '+kind+'?'))return;
+  body.querySelectorAll('button[data-admin-kind]').forEach(b=>b.disabled=true);
+  const rpcName=kind==='seller'?'anabi_admin_review_seller_application':'anabi_admin_review_product';
+  const argName=kind==='seller'?'application_id':'product_id';
+  const {error}=await supabaseClient.rpc(rpcName,{[argName]:id,decision});
+  if(error){document.getElementById('adminMessage').textContent='Review failed: '+error.message;body.querySelectorAll('button[data-admin-kind]').forEach(b=>b.disabled=false);return;}
+  document.getElementById('adminMessage').textContent='Review saved. Refreshing the dashboard…';
+  await loadAdminDashboard();
+  await loadSellerDashboard();
+ }));
+}
 async function submitSellerProduct(e){
  e.preventDefault();const msg=document.getElementById('productFormMessage');const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;msg.textContent='Submitting product…';
  const name=document.getElementById('newProductName').value.trim();
@@ -190,6 +230,7 @@ document.getElementById('sellerForm').addEventListener('submit',async function(e
  this.reset();
 });
  loadSellerDashboard();
+ loadAdminDashboard();
 document.getElementById('orderForm').addEventListener('submit',function(e){e.preventDefault();if(!Object.keys(cart).length){document.getElementById('message').textContent='Please add an item to your basket first.';return}const order={items:Object.keys(cart).map(k=>({name:items.find(p=>p.id===Number(k)).name,quantity:cart[k]})),total:document.getElementById('total').textContent,customer:document.getElementById('customer').value,phone:document.getElementById('phone').value,town:document.getElementById('town').value,address:document.getElementById('address').value,date:new Date().toISOString()};const orders=JSON.parse(localStorage.getItem('anabiDemoOrders')||'[]');orders.push(order);localStorage.setItem('anabiDemoOrders',JSON.stringify(orders));this.reset();Object.keys(cart).forEach(k=>delete cart[k]);renderCart();document.getElementById('message').textContent='Demo order saved on this device only. No payment or delivery has been arranged.'});
 renderCats();renderProducts();renderCart();
 </script>
