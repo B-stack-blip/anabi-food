@@ -145,6 +145,28 @@ async function loadSellerProducts(){
  holder.innerHTML=data.map(p=>'<div class="panel" style="display:flex;gap:12px;align-items:center;margin-bottom:8px">'+(p.image_url?'<img src="'+escapeHTML(p.image_url)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:9px">':'<div class="photo" style="width:64px;height:64px;flex:none;font-size:25px">📦</div>')+'<div style="min-width:0"><b>'+escapeHTML(p.name)+'</b><div class="muted">'+escapeHTML(p.category)+' · GH₵'+Number(p.price_ghs).toFixed(2)+' · Stock: '+Number(p.stock_quantity)+'</div><div class="tag">STATUS: '+escapeHTML(p.status.toUpperCase())+'</div></div></div>').join('');
 }
 
+async function renderOwnerMfaSetup(factorId,secret,qrCode){
+ const body=document.getElementById('adminDashboardBody');
+ const key='anabi_owner_mfa_'+factorId;
+ sessionStorage.setItem(key,JSON.stringify({secret,qrCode}));
+ body.innerHTML='<h3>Finish Google Authenticator setup</h3><p class="muted">On this same iPhone, copy the setup key below, open Google Authenticator, tap +, choose Enter a setup key, and paste it. Then return to Safari. You do not need a second phone.</p>'+
+ (qrCode?'<img alt="Private ANABI authenticator QR code" style="max-width:180px;width:100%;height:auto" src="'+qrCode+'">':'')+
+ '<label>Manual setup key</label><input id="ownerMfaSecret" readonly value="'+escapeHTML(secret)+'" style="font-size:13px;letter-spacing:1px">'+
+ '<p class="muted">Keep this key private. Anyone with it could generate your codes.</p>'+
+ '<label>6-digit code from Google Authenticator</label><input id="ownerMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">'+
+ '<button class="primary" id="verifyOwnerMfa">Verify and secure admin</button><p id="ownerMfaMessage" class="muted"></p>';
+ document.getElementById('ownerMfaSecret').addEventListener('click',e=>e.target.select());
+ document.getElementById('verifyOwnerMfa').addEventListener('click',async()=>{
+  const code=document.getElementById('ownerMfaCode').value.trim(),msg=document.getElementById('ownerMfaMessage');
+  if(!/^\d{6}$/.test(code)){msg.textContent='Enter the current 6-digit code.';return;}
+  const {data:challenge,error:challengeError}=await supabaseClient.auth.mfa.challenge({factorId});
+  if(challengeError){msg.textContent='Could not start verification: '+challengeError.message;return;}
+  const {error:verifyError}=await supabaseClient.auth.mfa.verify({factorId,challengeId:challenge.id,code});
+  if(verifyError){msg.textContent='Verification failed. Check the current code and try again.';return;}
+  sessionStorage.removeItem(key);
+  await loadAdminDashboard();
+ });
+}
 async function loadAdminDashboard(){
  const panel=document.getElementById('adminDashboard');
  const body=document.getElementById('adminDashboardBody');
@@ -159,27 +181,37 @@ async function loadAdminDashboard(){
  if(factorError){body.textContent='Could not check your authenticator setup: '+factorError.message;return;}
  const verified=(factorData.totp||[]).find(f=>f.status==='verified');
  if(!verified){
-  body.innerHTML='<h3>Secure owner access</h3><p class="muted">Set up Google Authenticator to protect the ANABI Control Room. Scan the QR code using Google Authenticator. Never share the code or setup key.</p><button class="primary" id="beginOwnerMfa">Set up Google Authenticator</button><div id="ownerMfaWork" class="fields"></div>';
-  document.getElementById('beginOwnerMfa').addEventListener('click',async()=>{
-   const btn=document.getElementById('beginOwnerMfa'),work=document.getElementById('ownerMfaWork');btn.disabled=true;work.textContent='Preparing your private authenticator setup…';
-   const {data,error}=await supabaseClient.auth.mfa.enroll({factorType:'totp',friendlyName:'ANABI Owner Google Authenticator'});
-   if(error){work.textContent='Setup failed: '+error.message;btn.disabled=false;return;}
-   work.innerHTML='<p>1. Open Google Authenticator on your iPhone and tap +, then Scan a QR code.</p><img alt="Private ANABI authenticator QR code" style="max-width:220px;width:100%;height:auto" src="'+data.totp.qr_code+'"><p class="muted">2. After adding ANABI, enter the 6-digit code shown in Google Authenticator.</p><input id="ownerMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><button class="primary" id="verifyOwnerMfa">Verify and secure admin</button><p id="ownerMfaMessage" class="muted"></p>';
-   document.getElementById('verifyOwnerMfa').addEventListener('click',async()=>{
-    const code=document.getElementById('ownerMfaCode').value.trim(),msg=document.getElementById('ownerMfaMessage');if(!/^\\d{6}$/.test(code)){msg.textContent='Enter the current 6-digit code.';return;}
-    const {data:challenge,error:challengeError}=await supabaseClient.auth.mfa.challenge({factorId:data.id});
-    if(challengeError){msg.textContent=challengeError.message;return;}
-    const {error:verifyError}=await supabaseClient.auth.mfa.verify({factorId:data.id,challengeId:challenge.id,code});
-    if(verifyError){msg.textContent='Verification failed. Check the current code and try again.';return;}
-    await loadAdminDashboard();
+  const pending=(factorData.totp||[]).find(f=>f.status==='unverified');
+  if(pending){
+   const saved=sessionStorage.getItem('anabi_owner_mfa_'+pending.id);
+   if(saved){
+    try{const setup=JSON.parse(saved);await renderOwnerMfaSetup(pending.id,setup.secret,setup.qrCode);return;}
+    catch(e){sessionStorage.removeItem('anabi_owner_mfa_'+pending.id);}
+   }
+   body.innerHTML='<h3>Finish Google Authenticator setup</h3><p class="muted">An incomplete authenticator setup already exists. The original setup key is not available after a browser refresh, so we must safely remove that unfinished factor and create a fresh one.</p><button class="primary" id="resetOwnerMfa">Restart incomplete setup</button><p id="ownerMfaMessage" class="muted"></p>';
+   document.getElementById('resetOwnerMfa').addEventListener('click',async()=>{
+    const btn=document.getElementById('resetOwnerMfa'),msg=document.getElementById('ownerMfaMessage');btn.disabled=true;msg.textContent='Removing the unfinished setup…';
+    const {error:removeError}=await supabaseClient.auth.mfa.unenroll({factorId:pending.id});
+    if(removeError){msg.textContent='Could not restart setup: '+removeError.message;btn.disabled=false;return;}
+    const {data,error}=await supabaseClient.auth.mfa.enroll({factorType:'totp',friendlyName:'ANABI Owner Google Authenticator'});
+    if(error){msg.textContent='Could not create a fresh setup: '+error.message;return;}
+    await renderOwnerMfaSetup(data.id,data.totp.secret,data.totp.qr_code);
    });
+   return;
+  }
+  body.innerHTML='<h3>Secure owner access</h3><p class="muted">Set up Google Authenticator to protect the ANABI Control Room. You can use manual setup on this same iPhone.</p><button class="primary" id="beginOwnerMfa">Set up Google Authenticator</button><div id="ownerMfaMessage" class="muted"></div>';
+  document.getElementById('beginOwnerMfa').addEventListener('click',async()=>{
+   const btn=document.getElementById('beginOwnerMfa'),msg=document.getElementById('ownerMfaMessage');btn.disabled=true;msg.textContent='Preparing your private authenticator setup…';
+   const {data,error}=await supabaseClient.auth.mfa.enroll({factorType:'totp',friendlyName:'ANABI Owner Google Authenticator'});
+   if(error){msg.textContent='Setup failed: '+error.message;btn.disabled=false;return;}
+   await renderOwnerMfaSetup(data.id,data.totp.secret,data.totp.qr_code);
   });
   return;
  }
  if(assurance.currentLevel!=='aal2'){
   body.innerHTML='<h3>Verify owner identity</h3><p class="muted">Enter the current 6-digit code from Google Authenticator to unlock sensitive admin tools.</p><input id="ownerMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><button class="primary" id="verifyOwnerMfa">Verify and open Control Room</button><p id="ownerMfaMessage" class="muted"></p>';
   document.getElementById('verifyOwnerMfa').addEventListener('click',async()=>{
-   const code=document.getElementById('ownerMfaCode').value.trim(),msg=document.getElementById('ownerMfaMessage');if(!/^\\d{6}$/.test(code)){msg.textContent='Enter the current 6-digit code.';return;}
+   const code=document.getElementById('ownerMfaCode').value.trim(),msg=document.getElementById('ownerMfaMessage');if(!/^\d{6}$/.test(code)){msg.textContent='Enter the current 6-digit code.';return;}
    const {data:challenge,error:challengeError}=await supabaseClient.auth.mfa.challenge({factorId:verified.id});
    if(challengeError){msg.textContent=challengeError.message;return;}
    const {error:verifyError}=await supabaseClient.auth.mfa.verify({factorId:verified.id,challengeId:challenge.id,code});
