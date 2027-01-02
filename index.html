@@ -203,7 +203,25 @@ async function loadAdminDashboard(){
   document.getElementById('beginOwnerMfa').addEventListener('click',async()=>{
    const btn=document.getElementById('beginOwnerMfa'),msg=document.getElementById('ownerMfaMessage');btn.disabled=true;msg.textContent='Preparing your private authenticator setup…';
    const {data,error}=await supabaseClient.auth.mfa.enroll({factorType:'totp',friendlyName:'ANABI Owner Google Authenticator'});
-   if(error){msg.textContent='Setup failed: '+error.message;btn.disabled=false;return;}
+   if(error){
+    if(/factor with the friendly name .* already exists/i.test(error.message||'')){
+     const {data:latestFactors}=await supabaseClient.auth.mfa.listFactors();
+     const unfinished=(latestFactors?.totp||[]).find(f=>f.status==='unverified');
+     if(unfinished){
+      body.innerHTML='<h3>Finish Google Authenticator setup</h3><p class="muted">An unfinished setup already exists. Restart it to create a fresh manual setup key for this iPhone.</p><button class="primary" id="resetOwnerMfa">Restart incomplete setup</button><p id="ownerMfaMessage" class="muted"></p>';
+      document.getElementById('resetOwnerMfa').addEventListener('click',async()=>{
+       const restart=document.getElementById('resetOwnerMfa'),status=document.getElementById('ownerMfaMessage');restart.disabled=true;status.textContent='Removing the unfinished setup…';
+       const {error:removeError}=await supabaseClient.auth.mfa.unenroll({factorId:unfinished.id});
+       if(removeError){status.textContent='Could not restart setup: '+removeError.message;restart.disabled=false;return;}
+       const {data:fresh,error:freshError}=await supabaseClient.auth.mfa.enroll({factorType:'totp',friendlyName:'ANABI Owner Google Authenticator'});
+       if(freshError){status.textContent='Could not create a fresh setup: '+freshError.message;return;}
+       await renderOwnerMfaSetup(fresh.id,fresh.totp.secret,fresh.totp.qr_code);
+      });
+      return;
+     }
+    }
+    msg.textContent='Setup failed: '+error.message;btn.disabled=false;return;
+   }
    await renderOwnerMfaSetup(data.id,data.totp.secret,data.totp.qr_code);
   });
   return;
